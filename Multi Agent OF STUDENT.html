@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Multi Agent</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{--bg:#070b16;--sf:rgba(255,255,255,.045);--sf2:rgba(255,255,255,.08);--line:rgba(255,255,255,.1);--ink:#eef2ff;--mu:#94a3c4;--a:#6d7cff;--b:#22d3ee;--c:#f59e0b;--ok:#34d399;--grid:rgba(120,140,255,.09);--code:#0b1224;--sh:0 20px 60px -20px rgba(0,0,0,.7);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#f4f6fc;--sf:rgba(255,255,255,.75);--sf2:#fff;--line:rgba(15,23,42,.1);--ink:#0f172a;--mu:#5b6785;--grid:rgba(79,70,229,.08);--code:#0f172a;--sh:0 20px 50px -25px rgba(30,41,90,.35);color-scheme:light}}
+:root[data-theme=light]{--bg:#f4f6fc;--sf:rgba(255,255,255,.75);--sf2:#fff;--line:rgba(15,23,42,.1);--ink:#0f172a;--mu:#5b6785;--grid:rgba(79,70,229,.08);--code:#0f172a;--sh:0 20px 50px -25px rgba(30,41,90,.35);color-scheme:light}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Plus Jakarta Sans",system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;overflow-x:hidden}
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bg::before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 30%,transparent 80%);mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 30%,transparent 80%)}
+.bg::after{content:"";position:absolute;inset:0;background-image:radial-gradient(var(--grid) 1.2px,transparent 1.2px);background-size:18px 18px;opacity:.6;-webkit-mask-image:linear-gradient(transparent 55%,#000);mask-image:linear-gradient(transparent 55%,#000)}
+.orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.35;animation:fl 18s ease-in-out infinite}
+.o1{width:420px;height:420px;background:var(--a);top:-120px;left:-80px}.o2{width:380px;height:380px;background:var(--b);top:80px;right:-100px;animation-delay:-6s}.o3{width:300px;height:300px;background:var(--c);opacity:.14;bottom:-80px;left:40%;animation-delay:-11s}
+@keyframes fl{50%{transform:translate(40px,30px) scale(1.12)}}
+.wrap{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:18px 18px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.02em}
+.lg{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--a),var(--b));color:#fff;box-shadow:0 8px 24px -6px var(--a)}
+.nav{display:flex;gap:8px;align-items:center}
+.pill{font-size:12.5px;color:var(--mu);border:1px solid var(--line);background:var(--sf);padding:6px 12px;border-radius:99px;backdrop-filter:blur(10px)}
+@media(max-width:700px){.nav .pill:first-child{display:none}}
+.tg{cursor:pointer;color:var(--ink);font:inherit;font-size:14px}
+.hero{text-align:center;padding:46px 0 10px;animation:up .8s both}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--b);border:1px solid var(--line);background:var(--sf);padding:6px 14px;border-radius:99px}
+.eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 var(--ok);animation:pu 2s infinite}
+@keyframes pu{70%{box-shadow:0 0 0 8px transparent}}
+h1{font-size:clamp(34px,6.4vw,64px);line-height:1.06;letter-spacing:-.035em;margin:18px auto 14px;max-width:820px;font-weight:800;text-wrap:balance}
+h1 span{background:linear-gradient(100deg,var(--a),var(--b) 55%,var(--c));-webkit-background-clip:text;background-clip:text;color:transparent;background-size:200%;animation:sh 7s linear infinite}
+@keyframes sh{to{background-position:200%}}
+.sub{color:var(--mu);max-width:640px;margin:0 auto;font-size:17px}
+@property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+.search{position:relative;max-width:820px;margin:34px auto 0;border-radius:24px;padding:2px;background:conic-gradient(from var(--ang),var(--a),var(--b),var(--c),var(--a));animation:rot 6s linear infinite,up .9s .15s both;box-shadow:0 0 0 6px color-mix(in srgb,var(--a) 10%,transparent),var(--sh)}
+@keyframes rot{to{--ang:360deg}}
+.search::before{content:"";position:absolute;inset:-30px;z-index:-1;background:radial-gradient(closest-side,color-mix(in srgb,var(--a) 35%,transparent),transparent);filter:blur(30px)}
+.sin{background:var(--bg);border-radius:22px;padding:14px 14px 12px;text-align:left}
+.row{display:flex;gap:12px;align-items:flex-start}
+.sico{color:var(--a);margin-top:12px;flex:none}
+textarea{width:100%;background:transparent;border:0;outline:0;color:var(--ink);font:inherit;font-size:17px;resize:none;line-height:1.55;padding:8px 0}
+textarea::placeholder{color:var(--mu)}
+.roles{display:none;margin-top:6px;border-top:1px dashed var(--line);font-size:14px;font-family:"JetBrains Mono",monospace;padding-top:10px}
+.roles.show{display:block}
+.bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:8px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font:inherit;font-size:12.5px;color:var(--mu);background:var(--sf);border:1px solid var(--line);padding:6px 12px;border-radius:99px;cursor:pointer;transition:.2s}
+.chip:hover{color:var(--ink);border-color:var(--a);transform:translateY(-1px)}
+.btns{display:flex;gap:8px;margin-left:auto}
+.btn{font:inherit;font-weight:700;font-size:15px;border:0;border-radius:14px;padding:12px 22px;cursor:pointer;transition:.2s;display:inline-flex;gap:8px;align-items:center}
+.go{color:#fff;background:linear-gradient(135deg,var(--a),#8b5cf6);box-shadow:0 10px 26px -10px var(--a)}
+.go:hover{transform:translateY(-2px)}.btn:disabled{opacity:.6;transform:none;cursor:wait}
+.gh{color:var(--ink);background:var(--sf2);border:1px solid var(--line)}.gh:hover{border-color:var(--a)}
+.teams{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:26px 0 8px;animation:up .9s .3s both}
+.tm{font:inherit;text-align:left;cursor:pointer;color:var(--ink);background:var(--sf);border:1px solid var(--line);border-radius:16px;padding:12px 16px;min-width:170px;flex:1 1 170px;max-width:260px;backdrop-filter:blur(12px);transition:.25s}
+.tm:hover{transform:translateY(-3px);border-color:var(--a)}
+.tm b{display:block;font-size:14.5px}.tm small{color:var(--mu);font-size:12.5px;line-height:1.4;display:block}
+.tm.on{background:linear-gradient(135deg,color-mix(in srgb,var(--a) 28%,transparent),color-mix(in srgb,var(--b) 14%,transparent));border-color:var(--a);box-shadow:0 12px 30px -14px var(--a)}
+.grid{display:grid;gap:18px;margin-top:30px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:920px){.grid{grid-template-columns:360px minmax(0,1fr);align-items:start}}
+.card{background:var(--sf);border:1px solid var(--line);border-radius:22px;padding:18px;backdrop-filter:blur(14px);box-shadow:var(--sh);animation:up .8s .4s both}
+.ch2{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.ch2 h2{font-size:16px;margin:0;font-weight:700}.st{font-size:12px;font-weight:600;color:var(--mu);padding:4px 10px;border-radius:99px;background:var(--sf2);border:1px solid var(--line)}
+.st.run{color:var(--b)}.st.fin{color:var(--ok)}
+.sup{display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--a) 22%,transparent),transparent);border:1px solid var(--line);margin-bottom:10px}
+.sup small,.wk small{color:var(--mu);font-size:12.5px;line-height:1.35;display:block}
+.wk{display:flex;gap:12px;align-items:center;padding:11px 40px 11px 12px;border-radius:16px;border:1px solid var(--line);background:var(--sf);margin-top:8px;position:relative;transition:.3s}
+.wk b,.sup b{font-size:14.5px;display:block;line-height:1.3}
+.ic{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:14px;background:var(--sf2);border:1px solid var(--line);font-family:"JetBrains Mono",monospace;color:var(--b)}
+.sup .ic{background:linear-gradient(135deg,var(--a),var(--b));color:#fff;border:0}
+.wk.on{border-color:var(--b);box-shadow:0 0 0 4px color-mix(in srgb,var(--b) 14%,transparent),0 10px 30px -12px var(--b);transform:translateX(4px)}
+.wk.on .ic{animation:pu2 1.2s infinite}
+@keyframes pu2{50%{transform:scale(1.08)}}
+.wk.done::after{content:"✓";position:absolute;right:12px;top:50%;margin-top:-11px;width:22px;height:22px;border-radius:50%;background:var(--ok);color:#042;font-size:13px;font-weight:800;display:grid;place-items:center;animation:pop .4s}
+@keyframes pop{from{transform:scale(0)}}
+.hand{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:14px}
+.empty{color:var(--mu);font-size:14.5px;margin:0}
+.ho{border:1px solid var(--line);border-radius:18px;background:var(--sf2);overflow:hidden;animation:up .5s both}
+.hh{display:flex;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.hh span:last-child{color:var(--mu);font-size:13px;flex:1;min-width:140px}
+.tag{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--a);background:color-mix(in srgb,var(--a) 14%,transparent);padding:3px 9px;border-radius:99px}
+.hb{padding:14px 16px;font-size:15px;overflow-wrap:anywhere}
+.hb p{margin:0 0 .7em}.hb h4{margin:1em 0 .4em;font-size:15.5px}.hb ul{margin:.3em 0 .8em;padding-left:1.2em}.hb li{margin:.15em 0}
+.hb code{font-family:"JetBrains Mono",monospace;font-size:.88em;background:var(--sf);border:1px solid var(--line);padding:1px 6px;border-radius:6px}
+.cur::after{content:"▍";color:var(--b);animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:0}}
+.code{margin:.8em 0;border-radius:14px;overflow:hidden;background:var(--code);border:1px solid rgba(255,255,255,.1)}
+.ch{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;background:rgba(255,255,255,.06);font:500 12px "JetBrains Mono",monospace;color:#9fb0d8}
+.code button{font:inherit;color:#cfd8ff;background:rgba(255,255,255,.08);border:0;border-radius:8px;padding:3px 10px;cursor:pointer}
+.code pre{margin:0;padding:14px;overflow-x:auto;max-width:100%}.hb .code code{background:none;border:0;padding:0;color:#dbe4ff;font-size:13px;line-height:1.6;white-space:pre}
+.fin2{border:1px dashed var(--ok);color:var(--ok);border-radius:14px;padding:10px 14px;font-weight:600;font-size:14px;animation:up .5s both}
+.note{color:var(--c);font-size:13.5px;margin:8px 4px 0}
+.feat{display:grid;gap:14px;margin-top:22px}@media(min-width:760px){.feat{grid-template-columns:repeat(3,1fr)}}
+.ft h3{margin:10px 0 4px;font-size:17px}.ft p{margin:0;color:var(--mu);font-size:14.5px}.ft .ic{color:var(--a)}
+footer{text-align:center;color:var(--mu);font-size:13px;margin-top:34px}
+@keyframes up{from{opacity:0;transform:translateY(18px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="bg"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div>
+<div class="wrap">
+<header><a class="logo" href="#studio" style="color:inherit;text-decoration:none"><span class="lg"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg></span>Multi Agent</a>
+<div class="nav"><span class="pill">One supervisor. Specialist workers. One finished job.</span><button class="pill tg" id="theme" aria-label="Toggle theme">◐</button></div></header>
+
+<section class="hero" id="studio">
+<span class="eyebrow"><i></i>AI team studio</span>
+<h1>Give the team one task. <span>Watch who does the work.</span></h1>
+<p class="sub">A supervisor decides the next worker. Developers, reviewers, writers and planners stay in their lane and report back. Describe anything — the team does it.</p>
+<form class="search" id="f"><div class="sin">
+<div class="row"><svg class="sico" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+<textarea id="task" rows="2" maxlength="1500" placeholder="Describe what you want built, written or planned…">Develop a basic calculator app that can add, subtract, multiply, and divide.</textarea></div>
+<textarea class="roles" id="roles" rows="3" placeholder="Define your team, one per line:&#10;Researcher: finds facts and sources&#10;Designer: proposes the layout"></textarea>
+<div class="bar"><div class="chips" id="chips"></div>
+<div class="btns"><button type="button" class="btn gh" id="demo">▶ Walkthrough</button><button type="submit" class="btn go" id="run">Run this task →</button></div></div>
+</div></form>
+<div class="teams" id="teams"></div>
+</section>
+
+<section class="grid">
+<div class="card"><div class="ch2"><h2>Floor</h2><span class="st" id="st">Idle</span></div>
+<div class="sup"><span class="ic">⌘</span><span><b>Supervisor</b><small>Routes every handoff</small></span></div>
+<div id="floor"></div><div class="note" id="note"></div></div>
+<div class="card"><div class="ch2"><h2>Handoffs</h2><span class="st" id="cnt">No run yet</span></div>
+<p class="empty" id="empty">Play the walkthrough to see the team build, review and document a calculator — or type any task and run it. Code appears in copyable blocks.</p>
+<ol class="hand" id="hand"></ol></div>
+</section>
+
+<section class="feat">
+<article class="card ft"><span class="ic">⌘</span><h3>Supervisor</h3><p>Reads your request and names the next worker. Only one at a time.</p></article>
+<article class="card ft"><span class="ic">◆</span><h3>Workers</h3><p>Each has a job description. They deliver, then stop. Define your own team too.</p></article>
+<article class="card ft"><span class="ic">✓</span><h3>Finish</h3><p>When the job is complete, the supervisor ends the run.</p></article>
+</section>
+<footer>Multi Agent · supervisor-routed AI teams</footer>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const TEAMS={
+software:{n:"Software team",d:"Build, review, then write the manual.",w:[
+{id:"dev",n:"Software Developer",j:"React, TypeScript, and a working first version.",i:"</>"},
+{id:"rev",n:"Code Reviewer",j:"Safety, readability, and concrete fixes.",i:"✔"},
+{id:"doc",n:"Document Writer",j:"Setup steps and a short user manual.",i:"¶"}]},
+marketing:{n:"Marketing team",d:"Position the offer, write the copy, plan the launch.",w:[
+{id:"str",n:"Strategist",j:"Audience, positioning and key message.",i:"◎"},
+{id:"cop",n:"Copywriter",j:"Headlines, landing copy and ads.",i:"✍"},
+{id:"pla",n:"Launch Planner",j:"Channels, timeline and metrics.",i:"▦"}]},
+content:{n:"Content team",d:"Research, draft, then edit until it is tight.",w:[
+{id:"res",n:"Researcher",j:"Facts, angles and an outline.",i:"⌕"},
+{id:"wri",n:"Writer",j:"A clear first draft.",i:"✍"},
+{id:"edi",n:"Editor",j:"Tightens, fixes and polishes.",i:"✂"}]},
+custom:{n:"Custom team",d:"Define your own specialists.",w:[]}};
+const EX=["Build a to-do app in React","Write a Python web scraper","Launch plan for a coffee brand","Blog post on remote work"];
+let tk="software",busy=false;
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const inl=s=>esc(s).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>");
+function md(t){return t.split("```").map((p,i)=>{
+ if(i%2){const n=p.indexOf("\n");const l=n<0?"code":(p.slice(0,n).trim()||"code");const c=n<0?"":p.slice(n+1).replace(/\n$/,"");
+  return `<div class="code"><div class="ch"><span>${esc(l)}</span><button type="button" data-copy>Copy</button></div><pre><code>${esc(c)}</code></pre></div>`}
+ let o="",u=false;p.split("\n").forEach(r=>{
+  if(/^\s*([-*]|\d+\.)\s+/.test(r)){if(!u){o+="<ul>";u=true}o+="<li>"+inl(r.replace(/^\s*([-*]|\d+\.)\s+/,""))+"</li>";return}
+  if(u){o+="</ul>";u=false}
+  if(/^#{1,4}\s/.test(r))o+="<h4>"+inl(r.replace(/^#+\s/,""))+"</h4>";else if(r.trim())o+="<p>"+inl(r)+"</p>"});
+ return o+(u?"</ul>":"")}).join("")}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-copy]");if(!b)return;
+ const t=b.closest(".code").querySelector("code").textContent;
+ try{navigator.clipboard.writeText(t).then(()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1400)},()=>{b.textContent="Select & copy"})}catch(x){b.textContent="Select & copy"}});
+$("#theme").onclick=()=>{const r=document.documentElement;const d=(r.dataset.theme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"))==="dark";r.dataset.theme=d?"light":"dark"};
+function workers(){if(tk!=="custom")return TEAMS[tk].w;
+ return $("#roles").value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,6).map((x,i)=>{const [a,...b]=x.split(":");return{id:"w"+i,n:a.trim(),j:(b.join(":").trim()||"Specialist for this task."),i:"◆"}})}
+function drawTeams(){$("#teams").innerHTML=Object.entries(TEAMS).map(([k,v])=>`<button type="button" class="tm ${k===tk?"on":""}" data-k="${k}"><b>${v.n}</b><small>${v.d}</small></button>`).join("");
+ $("#roles").classList.toggle("show",tk==="custom");drawFloor()}
+$("#teams").onclick=e=>{const b=e.target.closest(".tm");if(!b||busy)return;tk=b.dataset.k;drawTeams()};
+function drawFloor(){const w=workers();$("#floor").innerHTML=w.length?w.map(x=>`<div class="wk" id="w-${x.id}"><span class="ic">${x.i}</span><span><b>${esc(x.n)}</b><small>${esc(x.j)}</small></span></div>`).join(""):'<p class="empty">Add roles in the box under the search bar.</p>'}
+$("#chips").innerHTML=EX.map(x=>`<button type="button" class="chip">${x}</button>`).join("");
+$("#chips").onclick=e=>{if(e.target.classList.contains("chip")){$("#task").value=e.target.textContent;$("#task").focus()}};
+$("#roles").addEventListener("input",drawFloor);
+function status(t,c){const s=$("#st");s.textContent=t;s.className="st "+(c||"")}
+function mark(id,s){document.querySelectorAll(".wk").forEach(e=>e.classList.remove("on"));const e=$("#w-"+id);if(!e)return;if(s==="on")e.classList.add("on");if(s==="done")e.classList.add("done")}
+function reset(){$("#hand").innerHTML="";$("#empty").style.display="none";$("#note").textContent="";$("#cnt").textContent="Running";drawFloor()}
+function addHand(w,ins){const li=document.createElement("li");li.className="ho";
+ li.innerHTML=`<div class="hh"><span class="tag">${esc(w.n)}</span><span>${esc(ins)}</span></div><div class="hb cur"></div>`;$("#hand").appendChild(li);li.scrollIntoView({behavior:"smooth",block:"nearest"});return li.querySelector(".hb")}
+function finish(msg){const d=document.createElement("li");d.className="fin2";d.textContent=msg;$("#hand").appendChild(d);status("Done","fin");$("#cnt").textContent=$("#hand").querySelectorAll(".ho").length+" handoffs";document.querySelectorAll(".wk").forEach(e=>e.classList.remove("on"))}
+function lock(b){busy=b;$("#run").disabled=b;$("#demo").disabled=b;$("#run").textContent=b?"Working…":"Run this task →"}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+async function live(task){
+ const w=workers();if(!w.length){$("#note").textContent="Define at least one role first.";return}
+ let sm=null;try{sm=window.claude&&await claude.use("sample")}catch(e){}
+ if(!sm){$("#note").textContent="Live runs need this page opened in Claude. The walkthrough works offline.";return}
+ lock(true);reset();status("Running","run");
+ const done=[],ctx=[];const list=w.map(x=>`${x.id}: ${x.n} — ${x.j}`).join("\n");
+ try{for(let s=0;s<w.length+1;s++){
+  const left=w.filter(x=>!done.includes(x.id));
+  let dec;
+  if(!left.length)dec={next:"FINISH"};else{
+   const p=`You are the supervisor of an AI team. Follow the user's request exactly, in any domain.\nWorkers:\n${list}\n\nUser request: ${task}\n\nAlready done: ${done.join(", ")||"nobody"}\nWork so far:\n${ctx.map(c=>c.slice(0,500)).join("\n---\n")||"none"}\n\nPick the single next worker who has not worked yet (only workers that genuinely help), or FINISH when the request is fully handled. Reply with ONLY JSON: {"next":"<worker id or FINISH>","instruction":"<precise instruction for that worker>"}`;
+   dec=await sm.json(p,{cache:false,modelTier:"quick"})}
+  const wk=w.find(x=>x.id===(dec&&dec.next));
+  if(!wk||done.includes(wk.id))break;
+  done.push(wk.id);mark(wk.id,"on");
+  const body=addHand(wk,dec.instruction||wk.j);
+  const wp=`You are the ${wk.n} on a team. Your job: ${wk.j}\nUser request: ${task}\nSupervisor instruction: ${dec.instruction||""}\nWork so far:\n${ctx.join("\n---\n").slice(-3500)||"none"}\n\nDo exactly your part, professionally and completely but concisely. Use markdown. Put every piece of code in fenced code blocks with a language tag. Do not do other workers' jobs.`;
+  let out="",raf=0;
+  const r=await sm(wp,{cache:false,modelTier:"default",onText:({text})=>{out=text;if(!raf)raf=requestAnimationFrame(()=>{raf=0;body.innerHTML=md(out)})}});
+  out=r.text||out;body.innerHTML=md(out);body.classList.remove("cur");ctx.push(wk.n+": "+out);mark(wk.id,"done")}
+  finish("Supervisor ended the run — the job is complete.")
+ }catch(e){status("Stopped");$("#note").textContent=e&&e.code==="not_granted"?"Permission was declined, so the team can't run live.":e&&e.code==="rate_limited"?"Rate limited — try again in a moment.":"Something went wrong. Try again or play the walkthrough."}
+ lock(false)}
+
+const CALC="```html\n<input id=\"a\" type=\"number\" step=\"any\">\n<select id=\"op\"><option>+</option><option>-</option><option>*</option><option>/</option></select>\n<input id=\"b\" type=\"number\" step=\"any\">\n<button onclick=\"calc()\">=</button>\n<p id=\"out\"></p>\n<script>\nfunction calc(){\n  const x=+a.value, y=+b.value, op=document.getElementById('op').value;\n  if(op==='/' && y===0) return out.textContent='Cannot divide by zero';\n  out.textContent = {'+':x+y,'-':x-y,'*':x*y,'/':x/y}[op];\n}\n<\/script>\n```";
+const SCRIPT=[["dev","Build a basic calculator with the four operations.","I built a small working calculator. It reads two numbers, applies the chosen operation and shows the result.\n"+CALC+"\n- Handles `+`, `-`, `*` and `/`\n- Single file, runs in any browser"],
+["rev","Review the code for safety and readability.","**Findings**\n- Division by zero is already guarded — good.\n- Inputs accept decimals with `step=\"any\"`.\n- Show an error if an input is empty instead of printing `NaN`.\n\n**Verdict:** safe to ship after that one small fix."],
+["doc","Write setup steps and a short user manual.","## Setup\n- Save the code as `calculator.html`.\n- Open it in any browser — no install needed.\n\n## How to use\n- Type two numbers, pick an operation, press `=`.\n- The result appears below the button."]];
+async function demo(){lock(true);tk="software";drawTeams();reset();status("Running","run");
+ for(const [id,ins,txt] of SCRIPT){const wk=TEAMS.software.w.find(x=>x.id===id);mark(id,"on");await sleep(700);
+  const b=addHand(wk,ins);for(let i=0;i<=txt.length;i+=9){b.innerHTML=md(txt.slice(0,i));await sleep(16)}
+  b.innerHTML=md(txt);b.classList.remove("cur");mark(id,"done");await sleep(300)}
+ finish("Supervisor ended the run — the job is complete.");lock(false)}
+$("#demo").onclick=demo;
+$("#f").onsubmit=e=>{e.preventDefault();const t=$("#task").value.trim();if(!t||busy)return;live(t)};
+$("#task").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey))$("#f").requestSubmit()});
+drawTeams();
+</script></body></html>
